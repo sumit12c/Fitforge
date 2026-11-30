@@ -14,12 +14,14 @@ import type { ISuggestedAction } from '../models/ChatConversation.ts';
 
 const COACH_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'] as const;
 const RETRYABLE_GEMINI_STATUSES = new Set([429, 500, 502, 503, 504]);
+const GEMINI_REQUEST_TIMEOUT_MS = 12_000;
 
 function getGeminiClient(): GoogleGenAI | null {
   if (!env.geminiApiKey) return null;
   return new GoogleGenAI({
     apiKey: env.geminiApiKey,
     httpOptions: {
+      timeout: GEMINI_REQUEST_TIMEOUT_MS,
       headers: {
         'User-Agent': 'aistudio-build',
       },
@@ -251,15 +253,14 @@ ${params.userMessage}`;
       });
       break;
     } catch (error) {
-      if (
-        !(error instanceof ApiError) ||
-        !RETRYABLE_GEMINI_STATUSES.has(error.status) ||
-        index === COACH_MODELS.length - 1
-      ) {
+      const retryableApiError = error instanceof ApiError && RETRYABLE_GEMINI_STATUSES.has(error.status);
+      const retryableConnectionError =
+        error instanceof Error && ['APIConnectionError', 'APIConnectionTimeoutError'].includes(error.name);
+      if ((!retryableApiError && !retryableConnectionError) || index === COACH_MODELS.length - 1) {
         throw error;
       }
       console.warn(
-        `[FitForge AI] ${COACH_MODELS[index]} returned ${error.status}; trying ${COACH_MODELS[index + 1]}.`
+        `[FitForge AI] ${COACH_MODELS[index]} failed (${error instanceof ApiError ? error.status : error.name}); trying ${COACH_MODELS[index + 1]}.`
       );
     }
   }
