@@ -1,4 +1,4 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { ApiError, GoogleGenAI, Type } from '@google/genai';
 import mongoose from 'mongoose';
 import { env } from '../config/env.ts';
 import { User } from '../models/User.ts';
@@ -11,6 +11,8 @@ import { PersonalRecord } from '../models/PersonalRecord.ts';
 import { Goal } from '../models/Goal.ts';
 import { getLocalDateKey } from '../utils/fitnessMath.ts';
 import type { ISuggestedAction } from '../models/ChatConversation.ts';
+
+const COACH_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'] as const;
 
 function getGeminiClient(): GoogleGenAI | null {
   if (!env.geminiApiKey) return null;
@@ -199,48 +201,67 @@ ${historyText || 'No prior messages in this thread.'}
 LATEST_USER_MESSAGE:
 ${params.userMessage}`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: prompt,
-    config: {
-      systemInstruction,
-      responseMimeType: 'application/json',
-      responseSchema: {
-        type: Type.OBJECT,
-        properties: {
-          reply: {
-            type: Type.STRING,
-            description: 'Clear, personalized coaching response grounded in USER_CONTEXT.',
-          },
-          hasSuggestedAction: {
-            type: Type.BOOLEAN,
-            description: 'True only if proposing an actionable change the user should confirm.',
-          },
-          suggestedActionType: {
-            type: Type.STRING,
-            description: 'One of: workout_plan, meal_adjustment, rest_day, nutrition_target, goal_adjustment',
-          },
-          suggestedActionTitle: {
-            type: Type.STRING,
-            description: 'Short button-friendly title of the proposed action.',
-          },
-          suggestedActionSummary: {
-            type: Type.STRING,
-            description: '1-sentence explanation of what will be saved if the user confirms.',
-          },
-          calorieTarget: { type: Type.NUMBER, description: 'Optional updated daily calorie target if nutrition_target.' },
-          proteinGrams: { type: Type.NUMBER, description: 'Optional updated daily protein grams if nutrition_target.' },
-          planName: { type: Type.STRING, description: 'Optional workout plan name if workout_plan.' },
-          splitType: { type: Type.STRING, description: 'Optional split type if workout_plan.' },
-          restDateKey: { type: Type.STRING, description: 'Optional YYYY-MM-DD if rest_day.' },
-          goalTitle: { type: Type.STRING, description: 'Optional goal title if goal_adjustment.' },
-          goalTargetValue: { type: Type.NUMBER, description: 'Optional numeric target if goal_adjustment.' },
-          goalUnit: { type: Type.STRING, description: 'Optional unit if goal_adjustment.' },
+  const config = {
+    systemInstruction,
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: Type.OBJECT,
+      properties: {
+        reply: {
+          type: Type.STRING,
+          description: 'Clear, personalized coaching response grounded in USER_CONTEXT.',
         },
-        required: ['reply', 'hasSuggestedAction'],
+        hasSuggestedAction: {
+          type: Type.BOOLEAN,
+          description: 'True only if proposing an actionable change the user should confirm.',
+        },
+        suggestedActionType: {
+          type: Type.STRING,
+          description: 'One of: workout_plan, meal_adjustment, rest_day, nutrition_target, goal_adjustment',
+        },
+        suggestedActionTitle: {
+          type: Type.STRING,
+          description: 'Short button-friendly title of the proposed action.',
+        },
+        suggestedActionSummary: {
+          type: Type.STRING,
+          description: '1-sentence explanation of what will be saved if the user confirms.',
+        },
+        calorieTarget: { type: Type.NUMBER, description: 'Optional updated daily calorie target if nutrition_target.' },
+        proteinGrams: { type: Type.NUMBER, description: 'Optional updated daily protein grams if nutrition_target.' },
+        planName: { type: Type.STRING, description: 'Optional workout plan name if workout_plan.' },
+        splitType: { type: Type.STRING, description: 'Optional split type if workout_plan.' },
+        restDateKey: { type: Type.STRING, description: 'Optional YYYY-MM-DD if rest_day.' },
+        goalTitle: { type: Type.STRING, description: 'Optional goal title if goal_adjustment.' },
+        goalTargetValue: { type: Type.NUMBER, description: 'Optional numeric target if goal_adjustment.' },
+        goalUnit: { type: Type.STRING, description: 'Optional unit if goal_adjustment.' },
       },
+      required: ['reply', 'hasSuggestedAction'],
     },
-  });
+  };
+
+  let response: Awaited<ReturnType<typeof ai.models.generateContent>> | undefined;
+  for (let index = 0; index < COACH_MODELS.length; index++) {
+    try {
+      response = await ai.models.generateContent({
+        model: COACH_MODELS[index],
+        contents: prompt,
+        config,
+      });
+      break;
+    } catch (error) {
+      if (!(error instanceof ApiError) || ![429, 503].includes(error.status) || index === COACH_MODELS.length - 1) {
+        throw error;
+      }
+      console.warn(
+        `[FitForge AI] ${COACH_MODELS[index]} returned ${error.status}; trying ${COACH_MODELS[index + 1]}.`
+      );
+    }
+  }
+
+  if (!response) {
+    throw new Error('Gemini models are temporarily unavailable. Please try again later.');
+  }
 
   const rawText = (response.text || '').trim();
   if (!rawText) {
