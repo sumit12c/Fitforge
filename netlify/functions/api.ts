@@ -32,12 +32,13 @@ function toApiGatewayEvent(event: Parameters<Handler>[0]) {
 }
 
 async function initialize(): Promise<void> {
+  const connected = await connectDatabase();
+  if (!connected) {
+    throw new Error('Unable to connect to MongoDB Atlas.');
+  }
+
   if (!initialization) {
     initialization = (async () => {
-      const connected = await connectDatabase();
-      if (!connected) {
-        throw new Error('Unable to connect to MongoDB Atlas.');
-      }
       await seedCatalogIfNeeded();
       await ensureEnvAdminIfConfigured();
     })().catch((error: unknown) => {
