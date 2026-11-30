@@ -13,6 +13,7 @@ import { getLocalDateKey } from '../utils/fitnessMath.ts';
 import type { ISuggestedAction } from '../models/ChatConversation.ts';
 
 const COACH_MODELS = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'] as const;
+const RETRYABLE_GEMINI_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 function getGeminiClient(): GoogleGenAI | null {
   if (!env.geminiApiKey) return null;
@@ -250,7 +251,11 @@ ${params.userMessage}`;
       });
       break;
     } catch (error) {
-      if (!(error instanceof ApiError) || ![429, 503].includes(error.status) || index === COACH_MODELS.length - 1) {
+      if (
+        !(error instanceof ApiError) ||
+        !RETRYABLE_GEMINI_STATUSES.has(error.status) ||
+        index === COACH_MODELS.length - 1
+      ) {
         throw error;
       }
       console.warn(
