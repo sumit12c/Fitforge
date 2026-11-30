@@ -1,0 +1,6 @@
+{
+  "name": "FitForge",
+  "description": "Complete AI-powered fitness management platform for workout planning, nutrition tracking, recovery monitoring, body metrics, analytics, and personalized AI coaching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
