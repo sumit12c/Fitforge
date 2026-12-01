@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -300,7 +300,15 @@ export default function Layout() {
         )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1360px] w-full mx-auto pb-24 lg:pb-10">
-          <Outlet />
+          <Suspense
+            fallback={
+              <div className="min-h-[40vh] animate-pulse" role="status" aria-label="Loading page">
+                <div className="h-8 w-40 rounded-lg bg-[#171E19]" />
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 

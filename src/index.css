@@ -24,6 +24,34 @@
   }
 }
 
+.auth-visual-enter {
+  animation: auth-fade-in 700ms ease-out both;
+}
+
+.auth-content-enter {
+  animation: auth-rise-in 500ms 100ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes auth-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes auth-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Custom sleek dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

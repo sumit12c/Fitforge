@@ -1,16 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-  LineChart,
-  Line,
-} from 'recharts';
 import {
   Scale,
   Flame,
@@ -27,6 +16,8 @@ import {
 import { api, getErrorMessage } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+
+const DashboardCharts = lazy(() => import('./DashboardCharts'));
 
 interface DashboardData {
   todayKey: string;
@@ -62,6 +53,51 @@ interface DashboardData {
     pendingNotifications: Array<{ _id: string; title: string; message: string; actionUrl?: string }>;
     activeGoals: Array<{ _id: string; title: string; currentValue: number; targetValue: number; unit: string }>;
   };
+}
+
+function LazyDashboardCharts({ charts }: { charts: DashboardData['charts'] }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '0px' }
+    );
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div ref={containerRef}>
+      {shouldLoad ? (
+        <Suspense
+          fallback={
+            <div className="grid lg:grid-cols-2 gap-6" aria-label="Loading progress charts">
+              <div className="h-80 rounded-xl bg-[#171E19] border border-[#26332B] animate-pulse" />
+              <div className="h-80 rounded-xl bg-[#171E19] border border-[#26332B] animate-pulse" />
+            </div>
+          }
+        >
+          <DashboardCharts charts={charts} />
+        </Suspense>
+      ) : (
+        <div className="grid lg:grid-cols-2 gap-6" aria-label="Progress charts">
+          <div className="h-80 rounded-xl bg-[#171E19] border border-[#26332B]" />
+          <div className="h-80 rounded-xl bg-[#171E19] border border-[#26332B]" />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function DashboardPage() {
@@ -283,96 +319,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Charts Row */}
-      <div className="grid lg:grid-cols-2 gap-6">
-        {/* Weekly Workout Activity */}
-        <div className="rounded-xl bg-[#171E19] border border-[#26332B] p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-display text-base font-semibold text-[#F5F7F5]">Weekly Workout Activity</h3>
-              <p className="text-xs text-[#929B94]">Completed training minutes over the last 7 days</p>
-            </div>
-            <Link to="/workouts" className="text-xs text-[#78E6A0] hover:underline">
-              Open Workouts
-            </Link>
-          </div>
-          {charts.weeklyActivity.some((d) => d.minutes > 0) ? (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={charts.weeklyActivity}>
-                  <CartesianGrid stroke="#26332B" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" stroke="#929B94" fontSize={12} tickLine={false} />
-                  <YAxis stroke="#929B94" fontSize={12} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#111613',
-                      borderColor: '#26332B',
-                      borderRadius: '8px',
-                      color: '#F5F7F5',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar dataKey="minutes" name="Minutes" fill="#78E6A0" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div className="h-56 flex flex-col items-center justify-center text-center border border-dashed border-[#26332B] rounded-lg p-6">
-              <p className="text-sm text-[#929B94]">No completed workouts recorded in the last 7 days.</p>
-              <Link
-                to="/workouts/session"
-                className="mt-3 px-4 py-2 rounded-lg bg-[#78E6A0] text-[#090B0A] text-xs font-semibold"
-              >
-                Start First Session
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Weight Progression */}
-        <div className="rounded-xl bg-[#171E19] border border-[#26332B] p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="font-display text-base font-semibold text-[#F5F7F5]">Weight Progression</h3>
-              <p className="text-xs text-[#929B94]">Last 30 days historical entries (kg)</p>
-            </div>
-            <Link to="/body-metrics" className="text-xs text-[#78E6A0] hover:underline">
-              Log Measurement
-            </Link>
-          </div>
-          {charts.weightProgression.length > 0 ? (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={charts.weightProgression}>
-                  <CartesianGrid stroke="#26332B" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="dateKey" stroke="#929B94" fontSize={11} tickLine={false} />
-                  <YAxis domain={['dataMin - 2', 'dataMax + 2']} stroke="#929B94" fontSize={12} tickLine={false} axisLine={false} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#111613',
-                      borderColor: '#26332B',
-                      borderRadius: '8px',
-                      color: '#F5F7F5',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Line type="monotone" dataKey="weightKg" name="Weight (kg)" stroke="#78E6A0" strokeWidth={2} dot={{ r: 3, fill: '#78E6A0' }} />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div className="h-56 flex flex-col items-center justify-center text-center border border-dashed border-[#26332B] rounded-lg p-6">
-              <p className="text-sm text-[#929B94]">No weight entries logged yet.</p>
-              <Link
-                to="/body-metrics"
-                className="mt-3 px-4 py-2 rounded-lg bg-[#78E6A0] text-[#090B0A] text-xs font-semibold"
-              >
-                Add Weight Entry
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
+      <LazyDashboardCharts charts={charts} />
 
       {/* Bottom Widgets Grid */}
       <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-6">

@@ -1,32 +1,32 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import Layout from './components/Layout';
 
-import LoginPage from './pages/LoginPage';
-import RegisterPage from './pages/RegisterPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import OnboardingPage from './pages/OnboardingPage';
-import DashboardPage from './pages/DashboardPage';
-import WorkoutsHubPage from './pages/WorkoutsHubPage';
-import WorkoutPlansPage from './pages/WorkoutPlansPage';
-import ExerciseLibraryPage from './pages/ExerciseLibraryPage';
-import ActiveWorkoutSessionPage from './pages/ActiveWorkoutSessionPage';
-import NutritionPage from './pages/NutritionPage';
-import RecoveryPage from './pages/RecoveryPage';
-import CalendarPage from './pages/CalendarPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import BodyMetricsPage from './pages/BodyMetricsPage';
-import BmiCalculatorPage from './pages/BmiCalculatorPage';
-import PersonalRecordsPage from './pages/PersonalRecordsPage';
-import GoalsPage from './pages/GoalsPage';
-import ReportsPage from './pages/ReportsPage';
-import AiCoachPage from './pages/AiCoachPage';
-import NotificationsPage from './pages/NotificationsPage';
-import ProfilePage from './pages/ProfilePage';
-import SettingsPage from './pages/SettingsPage';
-import AdminDashboardPage from './pages/AdminDashboardPage';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const WorkoutsHubPage = lazy(() => import('./pages/WorkoutsHubPage'));
+const WorkoutPlansPage = lazy(() => import('./pages/WorkoutPlansPage'));
+const ExerciseLibraryPage = lazy(() => import('./pages/ExerciseLibraryPage'));
+const ActiveWorkoutSessionPage = lazy(() => import('./pages/ActiveWorkoutSessionPage'));
+const NutritionPage = lazy(() => import('./pages/NutritionPage'));
+const RecoveryPage = lazy(() => import('./pages/RecoveryPage'));
+const CalendarPage = lazy(() => import('./pages/CalendarPage'));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
+const BodyMetricsPage = lazy(() => import('./pages/BodyMetricsPage'));
+const BmiCalculatorPage = lazy(() => import('./pages/BmiCalculatorPage'));
+const PersonalRecordsPage = lazy(() => import('./pages/PersonalRecordsPage'));
+const GoalsPage = lazy(() => import('./pages/GoalsPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const AiCoachPage = lazy(() => import('./pages/AiCoachPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 
 function LoadingScreen() {
   return (
@@ -35,10 +35,14 @@ function LoadingScreen() {
         <div className="font-display text-2xl font-bold text-[#F5F7F5]">
           Fit<span className="text-[#78E6A0]">Forge</span>
         </div>
-        <div className="mt-2 text-xs text-[#929B94]">Restoring session...</div>
+        <div className="mt-2 text-xs text-[#929B94]">Loading FitForge...</div>
       </div>
     </div>
   );
+}
+
+function SuspendedPage({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<LoadingScreen />}>{children}</Suspense>;
 }
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -76,7 +80,9 @@ export default function App() {
               path="/login"
               element={
                 <PublicRoute>
-                  <LoginPage />
+                  <SuspendedPage>
+                    <LoginPage />
+                  </SuspendedPage>
                 </PublicRoute>
               }
             />
@@ -84,7 +90,9 @@ export default function App() {
               path="/register"
               element={
                 <PublicRoute>
-                  <RegisterPage />
+                  <SuspendedPage>
+                    <RegisterPage />
+                  </SuspendedPage>
                 </PublicRoute>
               }
             />
@@ -92,7 +100,9 @@ export default function App() {
               path="/forgot-password"
               element={
                 <PublicRoute>
-                  <ForgotPasswordPage />
+                  <SuspendedPage>
+                    <ForgotPasswordPage />
+                  </SuspendedPage>
                 </PublicRoute>
               }
             />
@@ -102,7 +112,9 @@ export default function App() {
               path="/onboarding"
               element={
                 <ProtectedRoute>
-                  <OnboardingPage />
+                  <SuspendedPage>
+                    <OnboardingPage />
+                  </SuspendedPage>
                 </ProtectedRoute>
               }
             />

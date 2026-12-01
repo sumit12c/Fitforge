@@ -19,8 +19,12 @@ router.get('/dashboard', requireAuth, async (req: AuthenticatedRequest, res: Res
     const tz = user.reminders?.timezone || 'UTC';
     const todayKey = getLocalDateKey(new Date(), tz);
 
-    // Trigger daily weight check-in evaluation cleanly (deduplicated)
-    await evaluateUserDailyCheckIn(user, false);
+    // Evaluate reminders alongside the dashboard reads to avoid serial database round trips.
+    const reminderEvaluation = evaluateUserDailyCheckIn(user, false);
+    const pendingNotificationsQuery = Notification.find({ userId: user._id, read: false })
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .lean();
 
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
@@ -38,9 +42,10 @@ router.get('/dashboard', requireAuth, async (req: AuthenticatedRequest, res: Res
       weeklySessions,
       upcomingSessions,
       recentPRs,
-      pendingNotifications,
       activeGoals,
       allCompletedDates,
+      reminderCreated,
+      initialPendingNotifications,
     ] = await Promise.all([
       BodyMetric.findOne({ userId: user._id }).sort({ date: -1 }).lean(),
       BodyMetric.find({ userId: user._id, date: { $gte: thirtyDaysAgo } }).sort({ date: 1 }).lean(),
@@ -57,10 +62,18 @@ router.get('/dashboard', requireAuth, async (req: AuthenticatedRequest, res: Res
         .limit(5)
         .lean(),
       PersonalRecord.find({ userId: user._id }).sort({ achievedAt: -1 }).limit(5).lean(),
-      Notification.find({ userId: user._id, read: false }).sort({ createdAt: -1 }).limit(5).lean(),
       Goal.find({ userId: user._id, status: 'active' }).limit(4).lean(),
       WorkoutSession.find({ userId: user._id, status: 'completed' }).select('dateKey').sort({ dateKey: -1 }).lean(),
+      reminderEvaluation,
+      pendingNotificationsQuery,
     ]);
+
+    const pendingNotifications = reminderCreated
+      ? await Notification.find({ userId: user._id, read: false })
+          .sort({ createdAt: -1 })
+          .limit(5)
+          .lean()
+      : initialPendingNotifications;
 
     const nutritionToday = todayMeals.reduce(
       (acc, m) => {

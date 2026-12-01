@@ -119,8 +119,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    void checkHealth();
     (async () => {
-      await checkHealth();
       await refreshSession();
       if (active) setLoading(false);
     })();

@@ -39,13 +39,15 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[#090B0A] text-[#F5F7F5] grid lg:grid-cols-2">
       {/* Left Visual Column */}
-      <div className="relative hidden lg:flex flex-col justify-between p-10 bg-[#111613] border-r border-[#26332B] overflow-hidden">
+      <div className="auth-visual-enter relative hidden lg:flex flex-col justify-between p-10 bg-[#111613] border-r border-[#26332B] overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-[#090B0A] via-[#111613] to-[#171E19]">
           <img
             src="/src/assets/images/fitforge_auth_hero_1796038542378.jpg"
             alt="Strength training athlete in dark studio"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-55"
+            loading="lazy"
+            decoding="async"
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}
@@ -72,7 +74,7 @@ export default function LoginPage() {
 
       {/* Right Form Column */}
       <div className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-16">
-        <div className="w-full max-w-md mx-auto">
+        <div className="auth-content-enter w-full max-w-md mx-auto">
           <div className="lg:hidden mb-8">
             <span className="font-display text-2xl font-bold text-[#F5F7F5]">
               Fit<span className="text-[#78E6A0]">Forge</span>

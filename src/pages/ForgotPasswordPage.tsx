@@ -51,7 +51,7 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="min-h-screen bg-[#090B0A] text-[#F5F7F5] flex items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-2xl bg-[#111613] border border-[#26332B] p-6 sm:p-8">
+      <div className="auth-content-enter w-full max-w-md rounded-2xl bg-[#111613] border border-[#26332B] p-6 sm:p-8">
         <Link to="/login" className="inline-flex items-center gap-2 text-xs text-[#929B94] hover:text-[#F5F7F5] mb-6">
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to sign in</span>
